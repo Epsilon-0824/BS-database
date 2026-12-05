@@ -252,6 +252,46 @@ function pickTabFromTabber(
   return tabs[0]?.body ?? null;
 }
 
+function unwrapTagTabbers(
+  raw: string,
+  preferredLabels: string[]
+): string {
+  const tagRegex = /\{\{\s*#tag\s*:\s*tabber\s*\|/gi;
+  let match = tagRegex.exec(raw);
+
+  while (match) {
+    let depth = 1;
+    let end = tagRegex.lastIndex;
+    while (end < raw.length && depth > 0) {
+      if (raw[end] === "{" && raw[end + 1] === "{") {
+        depth++;
+        end += 2;
+      } else if (raw[end] === "}" && raw[end + 1] === "}") {
+        depth--;
+        if (depth > 0) end += 2;
+      } else {
+        end++;
+      }
+    }
+
+    if (depth !== 0) {
+      tagRegex.lastIndex = match.index + match[0].length;
+      match = tagRegex.exec(raw);
+      continue;
+    }
+
+    const body = raw
+      .slice(tagRegex.lastIndex, end)
+      .replace(/\{\{!\}\}/gi, "|");
+    const selected = pickTabFromTabber(body, preferredLabels) ?? "";
+    raw = raw.slice(0, match.index) + selected + raw.slice(end + 2);
+    tagRegex.lastIndex = match.index + selected.length;
+    match = tagRegex.exec(raw);
+  }
+
+  return raw;
+}
+
 /**
  * Extracts the best matching CardTable wikitext block, preferring the Original
  * tab over Revival/Alternate tabs ONLY when `<tabber>` wraps `{{CardTable}}`.
@@ -309,9 +349,11 @@ function unwrapFieldTabber(
   preferredLabels: string[]
 ): string | undefined {
   if (!raw) return raw;
-  return raw.replace(/<tabber>([\s\S]*?)<\/tabber>/gi, (_full, inner) => {
-    return pickTabFromTabber(inner, preferredLabels) ?? "";
-  });
+  const unwrapped = raw.replace(
+    /<tabber\s*>([\s\S]*?)<\/tabber\s*>/gi,
+    (_full, inner) => pickTabFromTabber(inner, preferredLabels) ?? ""
+  );
+  return unwrapTagTabbers(unwrapped, preferredLabels);
 }
 
 /**
@@ -352,10 +394,23 @@ export function parseCardTableTemplate(
   let current = "";
   let nestedBraces = 0;
   let nestedBrackets = 0;
+  let tabberDepth = 0;
 
   for (let idx = 0; idx < templateBody.length; idx++) {
     const ch = templateBody[idx];
     const next = templateBody[idx + 1];
+
+    if (ch === "<") {
+      const tabberTag = templateBody
+        .slice(idx)
+        .match(/^<\/?tabber\s*>/i)?.[0];
+      if (tabberTag) {
+        tabberDepth += /^<\//.test(tabberTag) ? -1 : 1;
+        current += tabberTag;
+        idx += tabberTag.length - 1;
+        continue;
+      }
+    }
 
     if (ch === "{" && next === "{") {
       nestedBraces++;
@@ -381,7 +436,12 @@ export function parseCardTableTemplate(
       idx++;
       continue;
     }
-    if (ch === "|" && nestedBraces === 0 && nestedBrackets === 0) {
+    if (
+      ch === "|" &&
+      nestedBraces === 0 &&
+      nestedBrackets === 0 &&
+      tabberDepth === 0
+    ) {
       params.push(current);
       current = "";
       continue;
@@ -642,6 +702,7 @@ export function buildParsedCard(
   const levelsParsed = parseLevels(levelRaw);
   const rawEffect =
     unwrapFieldTabber(fields.effect, [
+      "before errata",
       "original (jap version)",
       "original",
       "jap version",

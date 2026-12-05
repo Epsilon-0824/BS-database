@@ -68,8 +68,37 @@ Revival = New text
   assert.equal(card.cardType, "Magic");
   assert.deepEqual(card.colors, ["White"]);
   assert.equal(card.totalReductions, 2);
-  assert.match(card.effectText, /Return an opposing Spirit to the Hand/);
+  assert.equal(card.effectText, "Flash - Return an opposing Spirit to the Hand.");
+  assert.doesNotMatch(card.effectText, /<tabber>|Revival/);
   assert.doesNotMatch(card.effectText, /New text/);
+});
+
+test("buildParsedCard selects the Before Errata tab from #tag tabber markup", () => {
+  const sample = `{{CardTable
+| color = Yellow
+| type = Magic
+| effect = {{#tag:tabber|
+After Errata = After errata effect.
+{{!}}-{{!}}
+Before Errata = {{tk|Flash}} Before errata effect.
+}}
+}}`;
+
+  const card = buildParsedCard("Errata Card", sample, [
+    {
+      setCode: "BS01",
+      cardNumber: "BS01-001",
+      wikiTitle: "Errata Card",
+      displayName: "Errata Card",
+      colorHint: "Yellow",
+      typeHint: "Magic",
+      rarity: "Common",
+    },
+  ]);
+
+  assert.ok(card);
+  assert.equal(card.effectText, "[Flash] Before errata effect.");
+  assert.equal(card.rawEffectWikitext, "{{tk|Flash}} Before errata effect.");
 });
 
 test("parseCoreIcons handles multi-color reductions and '-' symbols", () => {
