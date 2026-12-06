@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { COLOR_STYLES } from "@/lib/battle-spirits";
+import { resolveCardImageUrl } from "@/lib/card-image-url";
 
 export function CardImage({
   src,
@@ -16,7 +17,8 @@ export function CardImage({
   primaryColor?: string;
   className?: string;
 }) {
-  const [currentSrc, setCurrentSrc] = useState(src || fallbackSrc || "");
+  const imageSrc = resolveCardImageUrl(src);
+  const [currentSrc, setCurrentSrc] = useState(imageSrc || fallbackSrc || "");
   const [failed, setFailed] = useState(!src && !fallbackSrc);
   const colorStyle = COLOR_STYLES[primaryColor] ?? COLOR_STYLES.Red;
 

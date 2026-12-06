@@ -17,12 +17,16 @@ We need a clean local development workflow and a low-cost, reliable production h
    - Next.js App Router hosts both the UI and backend API/Server Components in a single deployable service.
 3. **Card Image Storage**:
    - Download and convert wiki card images to WebP during ingestion rather than hotlinking wiki URLs.
-   - Store in **Cloudflare R2** (or Supabase Storage) in production, and serve from local disk/storage in dev.
-   - Until object storage is connected, production falls back to the source wiki image URLs because generated local WebP files are not tracked in Git.
+   - Store production images in a **Neon Object Storage** `public_read` bucket and serve them from its public object URL.
+   - Keep generated WebP files local and out of Git. Upload them to the bucket with `pnpm storage:upload-images`.
+   - Configure `NEON_STORAGE_ENDPOINT`, `NEON_STORAGE_REGION`, `NEON_STORAGE_BUCKET`, and branch-scoped S3 credentials in environment variables. The access key ID is Neon’s credential `token_id`; the secret is `s3_secret_access_key` (not a Neon management API key).
+   - Create the bucket as `public_read` for anonymous image delivery. Set `NEXT_PUBLIC_CARD_IMAGE_BASE_URL` to the branch storage endpoint (without the bucket name); local `/cards/<id>.webp` paths then resolve to `<endpoint>/<bucket>/<id>.webp`. Uploads use the card filename as the object key in the `cards` bucket. Local development uses generated files directly.
+   - The wiki image URL remains a fallback for cards without an uploaded WebP.
 
 ## Consequences
 
 - Schema changes are applied with Drizzle against local Docker Postgres and production Neon.
 - Vercel and Neon free-tier usage limits apply; Neon may scale to zero after inactivity.
-- Object storage will avoid hotlinking fragility and wiki bandwidth use once connected; the initial deployment depends on source wiki image URLs.
+- Until the Neon bucket is configured and the public object URL is set, production continues to depend on source wiki image URLs.
+- Object storage avoids hotlinking fragility and keeps the image collection out of the Git repository and Vercel source upload.
 - Single-service deployment keeps operational overhead minimal.
