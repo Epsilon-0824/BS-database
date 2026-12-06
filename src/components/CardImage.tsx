@@ -7,17 +7,23 @@ import { resolveCardImageUrl } from "@/lib/card-image-url";
 export function CardImage({
   src,
   fallbackSrc,
+  cardId,
   alt,
   primaryColor = "Red",
   className = "",
 }: {
   src: string;
   fallbackSrc?: string | null;
+  cardId?: string;
   alt: string;
   primaryColor?: string;
   className?: string;
 }) {
-  const imageSrc = resolveCardImageUrl(src);
+  const imageSrc = resolveCardImageUrl(
+    src || fallbackSrc || "",
+    undefined,
+    cardId
+  );
   const [currentSrc, setCurrentSrc] = useState(imageSrc || fallbackSrc || "");
   const [failed, setFailed] = useState(!src && !fallbackSrc);
   const colorStyle = COLOR_STYLES[primaryColor] ?? COLOR_STYLES.Red;

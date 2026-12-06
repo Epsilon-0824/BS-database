@@ -991,6 +991,7 @@ function CardGridTile({
         <CardImage
           src={card.imagePath}
           fallbackSrc={card.fallbackImageUrl}
+          cardId={card.id}
           alt={card.name}
           primaryColor={primaryColor}
           className="transition duration-300 group-hover:scale-[1.03]"
@@ -1041,6 +1042,7 @@ function CardListRow({
         <CardImage
           src={card.imagePath}
           fallbackSrc={card.fallbackImageUrl}
+          cardId={card.id}
           alt={card.name}
           primaryColor={primaryColor}
         />

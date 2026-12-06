@@ -39,6 +39,7 @@ export function CardDetailPanel({
           <CardImage
             src={card.imagePath}
             fallbackSrc={card.fallbackImageUrl}
+            cardId={card.id}
             alt={card.name}
             primaryColor={primaryColor}
           />

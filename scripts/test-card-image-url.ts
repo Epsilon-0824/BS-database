@@ -43,3 +43,14 @@ test("resolveCardImageUrl preserves remote URLs and local paths without a base U
   );
   assert.equal(resolveCardImageUrl("/cards/BS01-001.webp", ""), "/cards/BS01-001.webp");
 });
+
+test("resolveCardImageUrl uses the Neon card object when the stored path is remote", () => {
+  assert.equal(
+    resolveCardImageUrl(
+      "https://static.wikia.nocookie.net/card.jpg",
+      "https://cards.example.com/",
+      "SD04-X001"
+    ),
+    "https://cards.example.com/cards/SD04-X001.webp"
+  );
+});
